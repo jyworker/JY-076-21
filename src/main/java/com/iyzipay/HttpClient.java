@@ -1,6 +1,5 @@
 package com.iyzipay;
 
-import com.google.gson.Gson;
 import com.iyzipay.exception.HttpClientException;
 
 import javax.net.ssl.HttpsURLConnection;
@@ -9,7 +8,7 @@ import java.net.HttpURLConnection;
 import java.net.Proxy;
 import java.net.URL;
 import java.net.URLConnection;
-import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -17,7 +16,6 @@ import static com.iyzipay.HttpMethod.*;
 
 public class HttpClient {
 
-    private static final String DEFAULT_CHARSET = "UTF-8";
     private static final String APPLICATION_JSON = "application/json";
     private static final String CONTENT_TYPE = "Content-Type";
     private static final String ACCEPT = "Accept";
@@ -52,15 +50,10 @@ public class HttpClient {
     }
 
     private <T> T exchange(String url, Proxy proxy, HttpMethod httpMethod, Map<String, String> headers, Object request, Class<T> responseType) {
-        Gson gson = new Gson();
-        String body = gson.toJson(request);
-        try {
-            InputStream content = request == null ? null : new ByteArrayInputStream(body.getBytes(DEFAULT_CHARSET));
-            String response = send(url, proxy, httpMethod, content, headers);
-            return gson.fromJson(response, responseType);
-        } catch (UnsupportedEncodingException e) {
-            throw new HttpClientException(e.getMessage(), e);
-        }
+        String body = GsonProvider.toJson(request);
+        InputStream content = request == null ? null : new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8));
+        String response = send(url, proxy, httpMethod, content, headers);
+        return GsonProvider.get().fromJson(response, responseType);
     }
 
     private String send(String url, Proxy proxy, HttpMethod httpMethod, InputStream content, Map<String, String> headers) {
@@ -83,7 +76,7 @@ public class HttpClient {
                 prepareRequestBody(httpMethod, content, conn);
             }
 
-            return new String(body(conn), Charset.forName("UTF-8"));
+            return new String(body(conn), StandardCharsets.UTF_8);
         } catch (Exception e) {
             throw new HttpClientException(e.getMessage(), e);
         } finally {
